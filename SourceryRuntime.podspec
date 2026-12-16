@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
 
   s.name         = "SourceryRuntime"
-  s.version      = "2.2.7"
+  s.version      = "2.4.1"
   s.summary      = "A tool that brings meta-programming to Swift, allowing you to code generate Swift code."
   s.platform     = :osx, '10.15'
 
@@ -19,7 +19,7 @@ Pod::Spec.new do |s|
 
   s.source_files = "SourceryRuntime/Sources/**/*.swift"
   
-  s.osx.deployment_target  = '10.15'
+  s.osx.deployment_target  = '13'
   
   s.dependency 'SourceryUtils'
 end

@@ -1,5 +1,28 @@
 # Sourcery CHANGELOG
 
+## 2.4.1
+* Fix SwiftPM resolution failing with "depends on an unstable-version package 'swift-package-manager'" when depending on Sourcery with a version requirement on Swift 6.2+. Sourcery no longer depends on swift-package-manager; manifests for `package:` sources are read via `swift package dump-package`, so the `swift` toolchain must be available on `PATH` when using them.
+* Require swift-syntax 602.0.0+ when building with Swift 6.2+
+* Fix intermittent "A file with the same name already exists" error when the same Swift template is rendered concurrently
+* CocoaPods: minimum deployment targets raised to iOS 15, macOS 13, tvOS 15 and watchOS 9 (the oldest supported by current Xcode)
+
+## 2.4.0
+* Break out of typealias cycles (#1446) — @erichoracek
+* Update documentation link to GH Pages (#1450) — @musiienko
+* Fix ignore hidden files (#1451) — @escfrya
+* Fix crash on trailing-comma generic arguments (#1453) — @NachoSoto
+* Fix AutoMockable mock when associated type name collides with a concrete type (#1459) — @matt-livefront
+* Fix: substitute generic type parameters when resolving typealiases (#1463) — @shilei365
+* Fix file annotation content reuse in watch mode (#1464) — @sorinc03
+
+## 2.3.0
+* Added `withExtendedLifetime` support for better lifetime management in templates (#1419) — @swiftty
+* Fix PBXGroup duplication while linking (#1422, #1423) — @markmax12
+* Fix deadlock when using EJS templates in watch mode (#1421) — @robertjpayne
+* Fix `AutoMockable` Generation for a couple of cases with existential `any` (#1420) — @musiienko
+* Ensured compatibility with Xcode 26 (#1428, #1434, #1439) — @bo2themax 
+* Update docker workflow to also build ARM64 image (#1436) - @Cyberbeni
+
 ## 2.2.7
 * Feature/typed throws support by @alexandre-pod in https://github.com/krzysztofzablocki/Sourcery/pull/1401
 * Add missing `isGeneric` dynamic member by @tayloraswift in https://github.com/krzysztofzablocki/Sourcery/pull/1408

@@ -1173,6 +1173,21 @@ class ParserComposerSpec: QuickSpec {
                               }
                         }
 
+                        it("does not loop forever when typealiases form a cycle") {
+                            let code = """
+                                       typealias Foo = Bar
+                                       typealias Bar = Foo
+                                       """
+
+                            guard let parserResult = try? makeParser(for: code).parse() else {
+                                fail("Failed to parse typealias cycle fixture")
+                                return
+                            }
+
+                            let composed = ParserResultsComposed(parserResult: parserResult)
+                            expect(composed.resolvedTypealiases.keys).to(contain("Foo", "Bar"))
+                        }
+
                         xit("follows through typealias contained in other types") {
                             let code =
                             """
@@ -1389,6 +1404,68 @@ class ParserComposerSpec: QuickSpec {
                             expect(method).to(equal(expectedMethod))
                             expect(method?.actualReturnTypeName).to(equal(expectedMethod.actualReturnTypeName))
                             expect(method?.returnTypeName.isTuple).to(beTrue())
+                        }
+                    }
+
+                    context("given generic typealias") {
+                        it("substitutes placeholder type parameters with concrete types from usage site") {
+                            let code = """
+                                       typealias MyPublisher<Value> = Result<Value, Never>
+                                       protocol DataPublishing {
+                                           var itemsPublisher: MyPublisher<[String]?> { get }
+                                       }
+                                       """
+                            let types = parse(code)
+                            let proto = types.first(where: { $0.name == "DataPublishing" })
+                            let variable = proto?.variables.first
+
+                            // actualTypeName should resolve to Result<[String]?, Never>
+                            let actualGeneric = variable?.typeName.actualTypeName?.generic
+                            expect(actualGeneric?.name).to(equal("Result"))
+                            expect(actualGeneric?.typeParameters).to(haveCount(2))
+                            // First type parameter should be the concrete type from usage site, not the placeholder "Value"
+                            expect(actualGeneric?.typeParameters.first?.typeName.name).to(equal("[String]?"))
+                            // Second type parameter should remain "Never" (it's a concrete type in the typealias RHS)
+                            expect(actualGeneric?.typeParameters.last?.typeName.name).to(equal("Never"))
+                        }
+
+                        it("substitutes multiple placeholder type parameters with concrete types") {
+                            let code = """
+                                       typealias MyResult<Success, Failure> = Result<Success, Failure>
+                                       protocol Service {
+                                           var result: MyResult<String, Error> { get }
+                                       }
+                                       """
+                            let types = parse(code)
+                            let proto = types.first(where: { $0.name == "Service" })
+                            let variable = proto?.variables.first
+
+                            let actualGeneric = variable?.typeName.actualTypeName?.generic
+                            expect(actualGeneric?.name).to(equal("Result"))
+                            expect(actualGeneric?.typeParameters).to(haveCount(2))
+                            expect(actualGeneric?.typeParameters.first?.typeName.name).to(equal("String"))
+                            expect(actualGeneric?.typeParameters.last?.typeName.name).to(equal("Error"))
+                        }
+
+                        it("does not substitute concrete types that exist in the type map") {
+                            let code = """
+                                       struct Never {}
+                                       typealias MyPublisher<Value> = Result<Value, Never>
+                                       protocol Publishing {
+                                           var publisher: MyPublisher<Int> { get }
+                                       }
+                                       """
+                            let types = parse(code)
+                            let proto = types.first(where: { $0.name == "Publishing" })
+                            let variable = proto?.variables.first
+
+                            let actualGeneric = variable?.typeName.actualTypeName?.generic
+                            expect(actualGeneric?.name).to(equal("Result"))
+                            expect(actualGeneric?.typeParameters).to(haveCount(2))
+                            // "Value" placeholder should be substituted with "Int"
+                            expect(actualGeneric?.typeParameters.first?.typeName.name).to(equal("Int"))
+                            // "Never" is a known type, should NOT be substituted
+                            expect(actualGeneric?.typeParameters.last?.typeName.name).to(equal("Never"))
                         }
                     }
 
@@ -2349,6 +2426,30 @@ class ParserComposerSpec: QuickSpec {
 
                             let parsedFoo = types.first(where: { $0.globalName == "Foo" })
                             expect(parsedFoo).to(equal(expectedBar))
+                        }
+
+                        it("ignores empty generic arguments created by trailing commas") {
+                            let types = parse("""
+                                struct Example<A: RandomAccessCollection, B: RandomAccessCollection>
+                                  where A.Element == String,
+                                  B.Element == String
+                                {
+                                  let asyncTaskData: OrderedDictionary<
+                                    String,
+                                    (status: Result<Int, Error>, messages: [String]),
+                                  >
+                                }
+                                """)
+
+                            let example = types.first(where: { $0.globalName == "Example" })
+                            expect(example).toNot(beNil())
+
+                            let variable = example?.variables.first(where: { $0.name == "asyncTaskData" })
+                            let parameters = variable?.typeName.generic?.typeParameters
+
+                            expect(parameters).to(haveCount(2))
+                            expect(parameters?.first?.typeName.name).to(equal("String"))
+                            expect(parameters?.last?.typeName.name).to(equal("(status: Result<Int, Error>, messages: [String])"))
                         }
                     }
                 }

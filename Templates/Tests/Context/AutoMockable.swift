@@ -354,3 +354,16 @@ protocol SendableSendableProtocol: NotMockedSendableProtocol {
 protocol AnyClosureProtocol {
     func evaluateJavaScript(_ javaScriptString: String, completionHandler: (@MainActor @Sendable (Any?, (any Error)?) -> Void)?)
 }
+
+// Reproduces bug: associated type name collides with a concrete struct,
+// causing the constraint protocol's variable list to be polluted via Type.extend.
+protocol CollisionHandlerProtocol {
+    associatedtype CollisionAssocType: Sendable
+}
+
+struct CollisionAssocType {
+    var collisionProp: String
+}
+
+// sourcery: AutoMockable
+protocol ProtocolWithAssociatedTypeCollision: Sendable {}
