@@ -352,7 +352,12 @@ protocol SendableSendableProtocol: NotMockedSendableProtocol {
 
 // sourcery: AutoMockable
 protocol AnyClosureProtocol {
+    var completionHandler: ((Any?, (any Error)?) -> Void)? { get set }
     func evaluateJavaScript(_ javaScriptString: String, completionHandler: (@MainActor @Sendable (Any?, (any Error)?) -> Void)?)
+    func evaluate(completionHandler: ((Any?, (any Swift.Error)?) -> Void)?)
+    func load(completionHandler: @escaping (Any?, (any Error)?) -> Void)
+    func fetch(completionHandler: @escaping (any Error, Int?) -> Void)
+    func transform(completionHandler: @escaping (Any?, Int) -> (any Error)?)
 }
 
 // Reproduces bug: associated type name collides with a concrete struct,
